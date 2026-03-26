@@ -1,0 +1,19 @@
+
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Database
+*.db
+instance/
+
+# Models
+*.h5
+models/
+
+# OS
+.DS_Store
+Thumbs.db

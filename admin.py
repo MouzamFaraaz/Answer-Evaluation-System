@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from flask_mysqldb import MySQL
 import sys
+import os
+import secrets
 import string
 import pandas as pd
 import nltk
@@ -9,12 +11,16 @@ from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 import warnings
 from collections import defaultdict
+from dotenv import load_dotenv
 
+
+load_dotenv()
 warnings.filterwarnings("ignore")
 nltk.download("stopwords")
 
 app = Flask(__name__)
-app.secret_key = 'your_secret_key'
+
+app.secret_key = os.getenv('SECRET_KEY')
 
 # Set the template folder
 app.template_folder = 'templates'
@@ -22,8 +28,17 @@ app.template_folder = 'templates'
 # MySQL Configuration
 app.config['MYSQL_HOST'] = 'localhost'
 app.config['MYSQL_USER'] = 'root'
-app.config['MYSQL_PASSWORD'] = ''  # Enter your MySQL password here
+app.config['MYSQL_PASSWORD'] = 'Faraaz@123'  # Enter your MySQL password here
 app.config['MYSQL_DB'] = 'teacher_part'
+
+app.config['MYSQL_PASSWORD'] = os.getenv('Faraaz@123')
+app.config['MYSQL_USER'] = os.getenv('root')
+app.config['MYSQL_HOST'] = os.getenv('localhost')
+app.config['MYSQL_DB'] = os.getenv('teacher_part')
+
+# Ensure connection uses utf8mb4 so emoji / 4-byte chars are accepted
+app.config['MYSQL_CHARSET'] = 'utf8mb4'
+app.config['MYSQL_INIT_COMMAND'] = "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
 
 mysql = MySQL(app)
 
@@ -279,8 +294,8 @@ def view_student_scores(student_id):
     if 'admin_logged_in' in session:
         cur = mysql.connection.cursor()
         query = """
-            SELECT DISTINCT sa.answer_id, sa.test_id, t.test_name, q.question_text, 
-                ea.answer_text AS expected_answer, 
+            SELECT DISTINCT sa.answer_id, sa.test_id, t.test_name, q.question_id, q.question_text,
+                ea.answer_text AS expected_answer,
                 sa.answer_text AS student_answer, sa.score
                 FROM studentanswers sa
                 JOIN tests t ON sa.test_id = t.test_id
@@ -294,8 +309,8 @@ def view_student_scores(student_id):
         cur.close()
         # Convert the tuple of tuples to a list of dictionaries
         scores = [{'answer_id': score[0], 'test_id': score[1], 'test_name': score[2], 
-                   'question_text': score[3], 'expected_answer': score[4], 
-                   'student_answer': score[5], 'score': score[6]} for score in scores]
+               'question_id': score[3], 'question_text': score[4], 'expected_answer': score[5], 
+               'student_answer': score[6], 'score': score[7]} for score in scores]
         return render_template('student_scores.html', scores=scores)
     else:
         return redirect(url_for('admin_login'))
